@@ -1,0 +1,41 @@
+<div class="card-hover bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100 group relative">
+  <a href="{% url 'product_detail' product.slug %}" class="block">
+    <div class="relative overflow-hidden" style="padding-top:75%;">
+      {% if product.images.first %}
+        <img src="{{ product.images.first.image.url }}" alt="{{ product.name }}"
+          class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+      {% else %}
+        <div class="absolute inset-0 bg-gradient-to-br from-green-50 to-yellow-50 flex items-center justify-center">
+          <span class="text-6xl">🥬</span>
+        </div>
+      {% endif %}
+      {% if product.is_organic %}
+        <span class="absolute top-3 left-3 bg-primary text-white text-xs font-bold px-2 py-1 rounded-full">🌿 Organic</span>
+      {% endif %}
+    </div>
+  </a>
+  <div class="p-4">
+    <p class="text-xs text-gray-400 mb-1 truncate">{{ product.farmer.get_full_name|default:product.farmer.username }}</p>
+    <a href="{% url 'product_detail' product.slug %}">
+      <h3 class="font-semibold text-gray-800 truncate mb-1 hover:text-primary transition-colors">{{ product.name }}</h3>
+    </a>
+    {% if product.average_rating %}
+    <div class="flex items-center gap-1 mb-2">
+      {% with rating=product.average_rating %}
+      {% for i in "12345" %}{% if forloop.counter <= rating %}<i class="fas fa-star text-yellow-400 text-xs"></i>{% else %}<i class="far fa-star text-gray-300 text-xs"></i>{% endif %}{% endfor %}
+      {% endwith %}
+      <span class="text-xs text-gray-400">({{ product.reviews.count }})</span>
+    </div>
+    {% endif %}
+    <div class="flex items-center justify-between mt-3">
+      <span class="font-bold text-primary text-lg">{{ currency_symbol }}{{ product.price }}<span class="text-xs text-gray-400 font-normal">/{{ product.unit }}</span></span>
+      <form action="{% url 'add_to_cart' product.pk %}" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="quantity" value="1">
+        <button type="submit" class="btn-primary px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1 hover:scale-105 transition-transform">
+          <i class="fas fa-cart-plus text-xs"></i> Add
+        </button>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}My Products - FarmMarket{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-8">
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="font-serif text-2xl font-bold text-gray-800">My Products</h1>
+      <p class="text-gray-500 text-sm mt-1">{{ products.count }} product{{ products.count|pluralize }} listed</p>
+    </div>
+    <a href="{% url 'add_product' %}" class="btn-primary px-5 py-2.5 rounded-xl font-semibold flex items-center gap-2">
+      <i class="fas fa-plus"></i> Add Product
+    </a>
+  </div>
+
+  {% if products %}
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead class="bg-gray-50 border-b border-gray-100">
+          <tr>
+            <th class="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Product</th>
+            <th class="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Price</th>
+            <th class="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Stock</th>
+            <th class="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+            <th class="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50">
+          {% for product in products %}
+          <tr class="hover:bg-gray-50 transition-colors">
+            <td class="px-6 py-4">
+              <div class="flex items-center gap-3">
+                {% if product.images.first %}
+                  <img src="{{ product.images.first.image.url }}" class="w-12 h-12 rounded-lg object-cover">
+                {% else %}
+                  <div class="w-12 h-12 rounded-lg bg-gray-100 flex items-center justify-center text-2xl">🥬</div>
+                {% endif %}
+                <div>
+                  <p class="font-medium text-gray-800">{{ product.name }}</p>
+                  <p class="text-xs text-gray-400">{{ product.category }}</p>
+                </div>
+              </div>
+            </td>
+            <td class="px-6 py-4">
+              <span class="font-semibold text-primary">{{ currency_symbol }}{{ product.price }}</span>
+              <span class="text-gray-400 text-xs">/{{ product.unit }}</span>
+            </td>
+            <td class="px-6 py-4 text-sm text-gray-600">{{ product.quantity_available }} {{ product.unit }}</td>
+            <td class="px-6 py-4">
+              {% if product.is_active %}
+                <span class="bg-green-100 text-green-700 text-xs font-semibold px-2.5 py-1 rounded-full">Active</span>
+              {% else %}
+                <span class="bg-gray-100 text-gray-500 text-xs font-semibold px-2.5 py-1 rounded-full">Inactive</span>
+              {% endif %}
+              {% if product.is_organic %}
+                <span class="bg-emerald-100 text-emerald-700 text-xs font-semibold px-2.5 py-1 rounded-full ml-1">Organic</span>
+              {% endif %}
+            </td>
+            <td class="px-6 py-4">
+              <div class="flex items-center gap-2">
+                <a href="{% url 'product_detail' product.slug %}" class="text-gray-400 hover:text-primary transition-colors" title="View">
+                  <i class="fas fa-eye"></i>
+                </a>
+                <a href="{% url 'edit_product' product.pk %}" class="text-gray-400 hover:text-blue-600 transition-colors" title="Edit">
+                  <i class="fas fa-edit"></i>
+                </a>
+                <a href="{% url 'delete_product' product.pk %}" class="text-gray-400 hover:text-red-500 transition-colors" title="Delete">
+                  <i class="fas fa-trash"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="text-center py-20 bg-white rounded-2xl border border-gray-100">
+    <span class="text-6xl">📦</span>
+    <h3 class="font-serif text-2xl font-bold text-gray-700 mt-4">No products yet</h3>
+    <p class="text-gray-500 mt-2">Start listing your farm produce to reach buyers.</p>
+    <a href="{% url 'add_product' %}" class="inline-block mt-4 btn-primary px-6 py-2.5 rounded-xl font-medium">Add Your First Product</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

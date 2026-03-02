@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}Products - FarmMarket{% endblock %}
+
+{% block breadcrumbs %}
+<div class="bg-white border-b">
+  <div class="max-w-7xl mx-auto px-4 py-2 text-sm text-gray-500">
+    <a href="{% url 'home' %}" class="hover:text-primary">Home</a> / <span class="text-gray-800">Products</span>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <div class="flex flex-col lg:flex-row gap-8">
+
+    <!-- Sidebar Filters -->
+    <aside class="lg:w-64 flex-shrink-0">
+      <div class="bg-white rounded-2xl shadow-sm p-6 border border-gray-100 sticky top-20">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-serif font-bold text-gray-800 text-lg">Filters</h3>
+          <a href="{% url 'product_list' %}" class="text-xs text-primary hover:underline">Clear all</a>
+        </div>
+        <form method="get">
+          <input type="hidden" name="q" value="{{ form.q.value|default:'' }}">
+
+          <!-- Categories -->
+          <div class="mb-6">
+            <label class="block text-sm font-semibold text-gray-600 mb-3">Category</label>
+            <div class="space-y-2">
+              <label class="flex items-center gap-2 text-sm cursor-pointer">
+                <input type="radio" name="category" value="" {% if not form.category.value %}checked{% endif %} class="text-primary">
+                <span class="text-gray-700">All Categories</span>
+              </label>
+              {% for cat in categories %}
+              <label class="flex items-center gap-2 text-sm cursor-pointer">
+                <input type="radio" name="category" value="{{ cat.pk }}" {% if form.category.value == cat.pk|stringformat:"s" %}checked{% endif %} class="text-primary">
+                <span class="text-gray-700">{{ cat.name }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Price Range -->
+          <div class="mb-6">
+            <label class="block text-sm font-semibold text-gray-600 mb-3">Price Range</label>
+            <div class="flex gap-2">
+              <input type="number" name="min_price" value="{{ form.min_price.value|default:'' }}" placeholder="Min"
+                class="w-1/2 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary">
+              <input type="number" name="max_price" value="{{ form.max_price.value|default:'' }}" placeholder="Max"
+                class="w-1/2 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary">
+            </div>
+          </div>
+
+          <!-- Organic -->
+          <div class="mb-6">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" name="is_organic" value="true" {% if form.is_organic.value %}checked{% endif %} class="text-primary rounded">
+              <span class="text-sm font-medium text-gray-700">🌿 Organic Only</span>
+            </label>
+          </div>
+
+          <button type="submit" class="w-full btn-primary py-2.5 rounded-xl text-sm font-semibold">Apply Filters</button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1">
+      <!-- Search & Sort Bar -->
+      <div class="flex flex-col sm:flex-row gap-4 mb-6">
+        <form method="get" class="flex-1 flex gap-2">
+          <input type="text" name="q" value="{{ form.q.value|default:'' }}" placeholder="Search products..."
+            class="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary text-sm">
+          <button type="submit" class="btn-primary px-5 py-2.5 rounded-xl text-sm font-medium">Search</button>
+        </form>
+        <form method="get">
+          <input type="hidden" name="q" value="{{ form.q.value|default:'' }}">
+          <select name="sort" onchange="this.form.submit()" class="px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-white">
+            <option value="">Sort: Relevance</option>
+            <option value="price" {% if form.sort.value == 'price' %}selected{% endif %}>Price: Low to High</option>
+            <option value="-price" {% if form.sort.value == '-price' %}selected{% endif %}>Price: High to Low</option>
+            <option value="-created_at" {% if form.sort.value == '-created_at' %}selected{% endif %}>Newest</option>
+          </select>
+        </form>
+      </div>
+
+      <p class="text-gray-500 text-sm mb-4">{{ products.paginator.count }} product{{ products.paginator.count|pluralize }} found</p>
+
+      {% if products %}
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+        {% for product in products %}
+        {% include 'includes/product_card.html' %}
+        {% endfor %}
+      </div>
+
+      <!-- Pagination -->
+      {% if products.has_other_pages %}
+      <div class="flex justify-center mt-10 gap-2">
+        {% if products.has_previous %}
+          <a href="?page={{ products.previous_page_number }}&{{ request.GET.urlencode }}"
+            class="px-4 py-2 rounded-lg border border-gray-200 text-sm hover:bg-primary hover:text-white transition-colors">← Prev</a>
+        {% endif %}
+        {% for num in products.paginator.page_range %}
+          {% if products.number == num %}
+            <span class="px-4 py-2 rounded-lg bg-primary text-white text-sm">{{ num }}</span>
+          {% elif num > products.number|add:'-3' and num < products.number|add:'3' %}
+            <a href="?page={{ num }}&{{ request.GET.urlencode }}"
+              class="px-4 py-2 rounded-lg border border-gray-200 text-sm hover:bg-primary hover:text-white transition-colors">{{ num }}</a>
+          {% endif %}
+        {% endfor %}
+        {% if products.has_next %}
+          <a href="?page={{ products.next_page_number }}&{{ request.GET.urlencode }}"
+            class="px-4 py-2 rounded-lg border border-gray-200 text-sm hover:bg-primary hover:text-white transition-colors">Next →</a>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {% else %}
+      <div class="text-center py-20">
+        <span class="text-6xl">🔍</span>
+        <h3 class="font-serif text-2xl font-bold text-gray-700 mt-4">No products found</h3>
+        <p class="text-gray-500 mt-2">Try adjusting your filters or search terms.</p>
+        <a href="{% url 'product_list' %}" class="inline-block mt-4 btn-primary px-6 py-2.5 rounded-xl text-sm font-medium">Clear Filters</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

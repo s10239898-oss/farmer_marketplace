@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Farmer Marketplace{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: { DEFAULT: '#2E7D32', light: '#4CAF50', dark: '#1B5E20' },
+            earth: { DEFAULT: '#BF8F6B', light: '#F5F0E6', dark: '#5D4037' },
+            accent: '#FF9800',
+          },
+          fontFamily: {
+            serif: ['Merriweather', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    h1,h2,h3 { font-family: 'Merriweather', serif; }
+    .card-hover { transition: transform 0.2s, box-shadow 0.2s; }
+    .card-hover:hover { transform: translateY(-4px); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+    .btn-primary { background-color: #2E7D32; color: white; transition: background-color 0.2s; }
+    .btn-primary:hover { background-color: #1B5E20; }
+    .toast { animation: slideIn 0.3s ease-out; }
+    @keyframes slideIn { from { transform: translateX(100%); opacity:0; } to { transform: translateX(0); opacity:1; } }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+<!-- Header -->
+<header class="bg-white shadow-sm sticky top-0 z-50">
+  <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-16">
+      <!-- Logo -->
+      <a href="{% url 'home' %}" class="flex items-center space-x-2">
+        <span class="text-2xl">🌱</span>
+        <span class="font-serif font-bold text-primary text-xl hidden sm:block">FarmMarket</span>
+      </a>
+
+      <!-- Search Bar (desktop) -->
+      <form action="{% url 'product_list' %}" method="get" class="hidden md:flex flex-1 max-w-lg mx-8">
+        <div class="relative w-full">
+          <input type="text" name="q" placeholder="Search fruits, vegetables, dairy..."
+            class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm">
+          <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+        </div>
+        <button type="submit" class="ml-2 btn-primary px-4 py-2 rounded-full text-sm font-medium">Search</button>
+      </form>
+
+      <!-- Right Nav -->
+      <div class="flex items-center space-x-4">
+        <!-- Cart -->
+        <a href="{% url 'cart' %}" class="relative p-2 text-gray-600 hover:text-primary transition-colors">
+          <i class="fas fa-shopping-cart text-xl"></i>
+          {% if cart_count %}
+          <span class="absolute -top-1 -right-1 bg-accent text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">{{ cart_count }}</span>
+          {% endif %}
+        </a>
+
+        {% if user.is_authenticated %}
+        <!-- User Dropdown -->
+        <div class="relative" x-data="{ open: false }" onclick="this.querySelector('[data-menu]').classList.toggle('hidden')">
+          <button class="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-100 transition-colors">
+            {% if user.profile_picture %}
+              <img src="{{ user.profile_picture.url }}" class="w-8 h-8 rounded-full object-cover">
+            {% else %}
+              <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+                <span class="text-white text-sm font-bold">{{ user.username|first|upper }}</span>
+              </div>
+            {% endif %}
+            <span class="hidden sm:block text-sm font-medium text-gray-700">{{ user.username }}</span>
+            <i class="fas fa-chevron-down text-xs text-gray-400"></i>
+          </button>
+          <div data-menu class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 border border-gray-100">
+            {% if user.is_farmer %}
+              <a href="{% url 'farmer_dashboard' %}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                <i class="fas fa-tachometer-alt mr-3 text-primary"></i> Dashboard
+              </a>
+              <a href="{% url 'farmer_product_list' %}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                <i class="fas fa-box mr-3 text-primary"></i> My Products
+              </a>
+              <a href="{% url 'farmer_orders' %}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                <i class="fas fa-list mr-3 text-primary"></i> Orders Received
+              </a>
+            {% else %}
+              <a href="{% url 'order_history' %}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                <i class="fas fa-box mr-3 text-primary"></i> My Orders
+              </a>
+            {% endif %}
+            <a href="{% url 'profile' %}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+              <i class="fas fa-user mr-3 text-primary"></i> Profile
+            </a>
+            <hr class="my-1">
+            <a href="{% url 'logout' %}" class="flex items-center px-4 py-2 text-sm text-red-600 hover:bg-red-50">
+              <i class="fas fa-sign-out-alt mr-3"></i> Logout
+            </a>
+          </div>
+        </div>
+        {% else %}
+          <a href="{% url 'login' %}" class="text-sm font-medium text-gray-600 hover:text-primary transition-colors">Sign In</a>
+          <a href="{% url 'signup' %}" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">Sign Up</a>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+</header>
+
+<!-- Messages / Toast Notifications -->
+{% if messages %}
+<div id="messages" class="fixed top-20 right-4 z-50 space-y-2">
+  {% for message in messages %}
+  <div class="toast flex items-center space-x-3 px-4 py-3 rounded-lg shadow-lg max-w-sm
+    {% if message.tags == 'error' %}bg-red-500{% elif message.tags == 'warning' %}bg-yellow-500{% elif message.tags == 'success' %}bg-green-600{% else %}bg-blue-500{% endif %}
+    text-white">
+    <i class="fas {% if message.tags == 'error' %}fa-exclamation-circle{% elif message.tags == 'warning' %}fa-exclamation-triangle{% elif message.tags == 'success' %}fa-check-circle{% else %}fa-info-circle{% endif %}"></i>
+    <span class="text-sm">{{ message }}</span>
+    <button onclick="this.parentElement.remove()" class="ml-auto opacity-75 hover:opacity-100">
+      <i class="fas fa-times text-xs"></i>
+    </button>
+  </div>
+  {% endfor %}
+</div>
+<script>
+  setTimeout(() => { const el = document.getElementById('messages'); if(el) el.remove(); }, 5000);
+</script>
+{% endif %}
+
+<!-- Breadcrumbs -->
+{% block breadcrumbs %}{% endblock %}
+
+<!-- Main Content -->
+<main class="flex-1">
+  {% block content %}{% endblock %}
+</main>
+
+<!-- Footer -->
+<footer class="bg-earth-dark text-white mt-16">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+      <div>
+        <div class="flex items-center space-x-2 mb-4">
+          <span class="text-2xl">🌱</span>
+          <span class="font-serif font-bold text-xl">FarmMarket</span>
+        </div>
+        <p class="text-gray-300 text-sm leading-relaxed">Connecting local farmers with conscious buyers. Fresh produce, straight from the farm.</p>
+        <div class="flex space-x-3 mt-4">
+          <a href="#" class="text-gray-300 hover:text-white transition-colors"><i class="fab fa-facebook text-xl"></i></a>
+          <a href="#" class="text-gray-300 hover:text-white transition-colors"><i class="fab fa-instagram text-xl"></i></a>
+          <a href="#" class="text-gray-300 hover:text-white transition-colors"><i class="fab fa-twitter text-xl"></i></a>
+        </div>
+      </div>
+      <div>
+        <h4 class="font-semibold mb-4">For Buyers</h4>
+        <ul class="space-y-2 text-sm text-gray-300">
+          <li><a href="{% url 'product_list' %}" class="hover:text-white transition-colors">Browse Products</a></li>
+          <li><a href="{% url 'order_history' %}" class="hover:text-white transition-colors">My Orders</a></li>
+          <li><a href="#" class="hover:text-white transition-colors">Help Center</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-semibold mb-4">For Farmers</h4>
+        <ul class="space-y-2 text-sm text-gray-300">
+          <li><a href="{% url 'signup' %}" class="hover:text-white transition-colors">Join as Farmer</a></li>
+          <li><a href="{% url 'farmer_dashboard' %}" class="hover:text-white transition-colors">Dashboard</a></li>
+          <li><a href="#" class="hover:text-white transition-colors">Seller Guide</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-semibold mb-4">Newsletter</h4>
+        <p class="text-gray-300 text-sm mb-3">Get weekly deals and fresh harvest updates.</p>
+        <div class="flex">
+          <input type="email" placeholder="your@email.com" class="flex-1 px-3 py-2 rounded-l-lg text-gray-800 text-sm focus:outline-none">
+          <button class="bg-accent px-4 py-2 rounded-r-lg text-sm font-medium hover:bg-orange-600 transition-colors">Subscribe</button>
+        </div>
+      </div>
+    </div>
+    <hr class="border-gray-600 mt-8 mb-6">
+    <div class="flex flex-col sm:flex-row justify-between items-center text-sm text-gray-400">
+      <p>© 2026 LocalFarmConnect. All rights reserved.</p>
+      <div class="flex space-x-4 mt-2 sm:mt-0">
+        <a href="#" class="hover:text-white transition-colors">Privacy Policy</a>
+        <a href="#" class="hover:text-white transition-colors">Terms of Service</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}Shopping Cart - FarmMarket{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-8">
+  <h1 class="font-serif text-3xl font-bold text-gray-800 mb-8">🛒 Shopping Cart</h1>
+  
+  {% if cart.items.all %}
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div class="lg:col-span-2 space-y-4">
+      {% for item in cart.items.all %}
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
+        <div class="flex gap-4">
+          <div class="flex-shrink-0">
+            {% if item.product.images.first %}
+              <img src="{{ item.product.images.first.image.url }}" class="w-20 h-20 rounded-xl object-cover">
+            {% else %}
+              <div class="w-20 h-20 rounded-xl bg-gray-100 flex items-center justify-center text-2xl">🥬</div>
+            {% endif %}
+          </div>
+          <div class="flex-1 min-w-0">
+            <a href="{% url 'product_detail' item.product.slug %}" class="font-semibold text-gray-800 hover:text-primary truncate block">{{ item.product.name }}</a>
+            <p class="text-sm text-gray-400">by {{ item.product.farmer.username }}</p>
+            <p class="text-primary font-bold mt-1">{{ currency_symbol }}{{ item.product.price }}/{{ item.product.unit }}</p>
+          </div>
+          <div class="flex flex-col items-end gap-2">
+            <form action="{% url 'update_cart' item.pk %}" method="post" class="flex items-center border border-gray-200 rounded-lg">
+              {% csrf_token %}
+              <input type="number" name="quantity" value="{{ item.quantity }}" min="0" max="{{ item.product.quantity_available }}" step="0.5"
+                class="w-16 text-center py-1.5 text-sm focus:outline-none" onchange="this.form.submit()">
+            </form>
+            <p class="font-bold text-gray-800">{{ currency_symbol }}{{ item.subtotal|floatformat:2 }}</p>
+            <form action="{% url 'remove_from_cart' item.pk %}" method="post">
+              {% csrf_token %}
+              <button type="submit" class="text-red-400 hover:text-red-600 transition-colors text-sm">
+                <i class="fas fa-trash text-xs"></i> Remove
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="lg:col-span-1">
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sticky top-24">
+        <h2 class="font-serif font-bold text-gray-800 text-xl mb-4">Order Summary</h2>
+        <div class="space-y-3 mb-4">
+          <div class="flex justify-between text-sm">
+            <span class="text-gray-500">Subtotal ({{ cart.item_count }} items)</span>
+            <span class="font-medium">{{ currency_symbol }}{{ cart.total|floatformat:2 }}</span>
+          </div>
+          <div class="flex justify-between text-sm">
+            <span class="text-gray-500">Shipping</span>
+            <span class="text-gray-500">Calculated at checkout</span>
+          </div>
+        </div>
+        <hr class="border-gray-100 my-4">
+        <div class="flex justify-between font-bold text-lg mb-6">
+          <span>Estimated Total</span>
+          <span class="text-primary">{{ currency_symbol }}{{ cart.total|floatformat:2 }}</span>
+        </div>
+        <a href="{% url 'checkout' %}" class="block w-full btn-primary text-center py-3 rounded-xl font-semibold text-white text-base">
+          Proceed to Checkout →
+        </a>
+        <a href="{% url 'product_list' %}" class="block text-center text-sm text-primary mt-3 hover:underline">← Continue Shopping</a>
+      </div>
+    </div>
+  </div>
+
+  {% else %}
+  <div class="text-center py-20">
+    <span class="text-8xl">🛒</span>
+    <h2 class="font-serif text-2xl font-bold text-gray-700 mt-6">Your cart is empty</h2>
+    <p class="text-gray-500 mt-2">Discover fresh produce from local farmers!</p>
+    <a href="{% url 'product_list' %}" class="inline-block mt-6 btn-primary px-8 py-3 rounded-xl font-semibold">Start Shopping</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
